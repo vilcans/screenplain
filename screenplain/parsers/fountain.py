@@ -6,7 +6,13 @@ import itertools
 import re
 from itertools import takewhile
 
-from screenplain.richstring import parse_emphasis, plain
+from screenplain.richstring import (
+    Italic,
+    RichString,
+    Segment,
+    parse_emphasis,
+    plain,
+)
 from screenplain.types import (
     Action,
     Dialog,
@@ -54,6 +60,14 @@ def _string_to_rich(line):
     return parse_emphasis(line)
 
 
+def _lyric_to_rich(line):
+    """Converts a lyric, a line starting with ~, into an italic RichString."""
+    return RichString(*(
+        Segment(segment.text, segment.styles | {Italic})
+        for segment in parse_emphasis(line[1:].strip()).segments
+    ))
+
+
 class InputParagraph:
     def __init__(self, lines):
         self.lines = lines
@@ -64,6 +78,7 @@ class InputParagraph:
         """
         (
             self.append_forced_action(previous_paragraphs) or
+            self.append_lyrics(previous_paragraphs) or
             self.append_page_break(previous_paragraphs) or
             self.append_synopsis(previous_paragraphs) or
             self.append_sections_and_synopsises(previous_paragraphs) or
@@ -128,7 +143,11 @@ class InputParagraph:
     def _create_dialog(self, character):
         return Dialog(
             parse_emphasis(character.strip()),
-            _sequence_to_rich(line.strip() for line in self.lines[1:])
+            [
+                _lyric_to_rich(line) if line.startswith('~')
+                else _string_to_rich(line)
+                for line in (raw.strip() for raw in self.lines[1:])
+            ]
         )
 
     def append_dialog(self, paragraphs):
@@ -184,6 +203,12 @@ class InputParagraph:
             return self.append_action(paragraphs)
         else:
             return False
+
+    def append_lyrics(self, paragraphs):
+        if not all(line.startswith('~') for line in self.lines):
+            return False
+        paragraphs.append(Action([_lyric_to_rich(line) for line in self.lines]))
+        return True
 
     def append_action(self, paragraphs):
         paragraphs.append(
