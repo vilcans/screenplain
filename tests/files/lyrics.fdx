@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="1">
+
+  <Content>
+    <Paragraph Type="Scene Heading">
+      <Text>INT. HOUSE - DAY</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>John sings.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text Style="Italic">Happy birthday to you
+</Text>
+      <Text Style="Italic">Happy birthday dear Mary</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>MARY</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(joining in)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text Style="Italic">Happy birthday to me</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>Thank you.</Text>
+    </Paragraph>
+  </Content>
+</FinalDraft>

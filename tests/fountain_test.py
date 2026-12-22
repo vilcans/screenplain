@@ -6,7 +6,7 @@ from io import StringIO
 from unittest import TestCase
 
 from screenplain.parsers import fountain
-from screenplain.richstring import empty_string, italic, plain
+from screenplain.richstring import bold, empty_string, italic, plain
 from screenplain.types import (
     Action,
     Dialog,
@@ -414,6 +414,43 @@ class ActionTests(TestCase):
         self.assertEqual([Action], [type(p) for p in paras])
         self.assertFalse(paras[0].centered)
         self.assertEqual([plain(line) for line in lines], paras[0].lines)
+
+
+class LyricsTests(TestCase):
+    def test_lyrics_are_italic_without_the_tilde(self):
+        paras = parse([
+            '~Happy birthday to you',
+            '~ Happy birthday **dear** Mary',
+        ])
+        self.assertEqual([Action], [type(p) for p in paras])
+        self.assertEqual(
+            [
+                italic('Happy birthday to you'),
+                italic('Happy birthday ') + (bold + italic)('dear')
+                + italic(' Mary'),
+            ],
+            paras[0].lines
+        )
+
+    def test_upper_case_lyrics_are_not_dialog_or_transition(self):
+        paras = parse(['~LA LA LA', '~LA LA', '', '~CUT TO:'])
+        self.assertEqual([Action, Action], [type(p) for p in paras])
+
+    def test_lyrics_in_dialog(self):
+        paras = parse(['MARY', '(singing)', '~Happy birthday to me', 'Hm.'])
+        self.assertEqual([Dialog], [type(p) for p in paras])
+        self.assertEqual(
+            [
+                (True, plain('(singing)')),
+                (False, italic('Happy birthday to me')),
+                (False, plain('Hm.')),
+            ],
+            paras[0].blocks
+        )
+
+    def test_forced_action_keeps_the_tilde(self):
+        paras = parse(['!~20 people wait.'])
+        self.assertEqual([plain('~20 people wait.')], paras[0].lines)
 
 
 class SynopsisTests(TestCase):
