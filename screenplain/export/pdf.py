@@ -447,7 +447,7 @@ def get_title_page_story(screenplay, settings):
             html = line.to_html()
             para = Paragraph(html, style)
             width, height = para.wrap(
-                settings.frame_width, settings.frame_height
+                settings.title_frame_width, settings.frame_height
             )
             story.append(para)
             total_height += height

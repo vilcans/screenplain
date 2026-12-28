@@ -12,9 +12,37 @@ diff-pdf can be installed on Debian with:
 """
 
 import subprocess
+from io import BytesIO
 from pathlib import Path
 import sys
+
+from reportlab.platypus import Paragraph
+
 import screenplain.main
+from screenplain.export.pdf import DocTemplate, to_pdf
+from screenplain.richstring import plain
+from screenplain.types import Action, Screenplay
+
+
+def test_wrapped_title_keeps_contact_on_title_page():
+    pages = {}
+
+    class TrackingTemplate(DocTemplate):
+        def afterFlowable(self, flowable):
+            if isinstance(flowable, Paragraph):
+                pages[flowable.getPlainText()] = self.page
+
+    # This title fits on one line in the script frame but not the title frame.
+    screenplay = Screenplay(
+        title_page={
+            'Title': ['THE LAST BIRTHDAY OF MARY ANN'],
+            'Contact': ['jane@example.com'],
+        },
+        paragraphs=[Action([plain('John enters.')])],
+    )
+    to_pdf(screenplay, BytesIO(), template_constructor=TrackingTemplate)
+    assert pages['jane@example.com'] == 1
+    assert pages['John enters.'] == 2
 
 
 def compare(directory) -> bool:
