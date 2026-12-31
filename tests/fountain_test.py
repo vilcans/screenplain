@@ -457,6 +457,47 @@ class SynopsisTests(TestCase):
 
 class TitlePageTests(TestCase):
 
+    def test_boneyards_before_and_between_fields(self):
+        source = (
+            '/* Template\ninstructions */\n'
+            'Title: Short /* working title */Film\n'
+            '  /* draft */ /* pending review */\t\n'
+            'Author: Sam\n\n'
+            'INT. BEDROOM - DAY'
+        )
+        script = fountain.parse(StringIO(source))
+        self.assertEqual(
+            {'Title': ['Short Film'], 'Author': ['Sam']}, script.title_page
+        )
+        self.assertEqual([Slug], [type(p) for p in script])
+
+    def test_boneyard_in_multiline_field(self):
+        script = fountain.parse(StringIO(
+            'Title:\r\n    Short\r\n\t/* draft */\r\n    Film\r\n'
+        ))
+        self.assertEqual({'Title': ['Short', 'Film']}, script.title_page)
+
+    def test_indented_boneyard_is_not_a_title_value(self):
+        script = fountain.parse(StringIO('Title:\n    /* TODO */\n\nAction.'))
+        self.assertEqual({}, script.title_page)
+
+    def test_real_blank_line_still_ends_title_page(self):
+        script = fountain.parse(StringIO(
+            'Title: Short Film\n/* draft */\n\nAuthor: Sam'
+        ))
+        self.assertEqual({'Title': ['Short Film']}, script.title_page)
+        self.assertEqual([plain('Author: Sam')], script.paragraphs[0].lines)
+
+    def test_boneyard_in_action_still_separates_paragraphs(self):
+        script = fountain.parse(StringIO(
+            'SUPER: LONDON\n/* check location */\nFog rolls in.'
+        ))
+        self.assertEqual({}, script.title_page)
+        self.assertEqual(
+            [[plain('SUPER: LONDON')], [plain('Fog rolls in.')]],
+            [p.lines for p in script]
+        )
+
     def test_basic_title_page(self):
         lines = [
             'Title:',
