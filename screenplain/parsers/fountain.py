@@ -4,7 +4,6 @@
 
 import itertools
 import re
-from itertools import takewhile
 
 from screenplain.richstring import parse_emphasis, plain
 from screenplain.types import (
@@ -234,11 +233,20 @@ def parse(stream):
     Returns a Screenplay object.
 
     """
-    content = stream.read()
-    content = boneyard_re.sub('', content)
-    lines = linebreak_re.split(content)
-    del content
-    return parse_lines(lines)
+    return _parse_lines(_split_lines(stream.read()))
+
+
+def _split_lines(content):
+    """Yield each line and whether it contained a boneyard."""
+    fragments = []
+    for part in boneyard_re.split(content):
+        # The fragments on either side of a boneyard share a line.
+        for i, fragment in enumerate(linebreak_re.split(part)):
+            if i:
+                yield ''.join(fragments), len(fragments) > 1
+                fragments = []
+            fragments.append(fragment)
+    yield ''.join(fragments), len(fragments) > 1
 
 
 def parse_lines(source):
@@ -247,27 +255,38 @@ def parse_lines(source):
     Returns a Screenplay object.
 
     """
-    source = (_preprocess_line(line) for line in source)
+    return _parse_lines((line, False) for line in source)
 
-    title_page_lines = list(takewhile(lambda line: line != '', source))
+
+def _parse_lines(source):
+    # A comment on its own line should not end a title page. Keep those
+    # lines as paragraph breaks if the opening is part of the screenplay.
+    prefix = []
+    title_page_lines = []
+    for raw, commented in source:
+        line = _preprocess_line(raw)
+        prefix.append(line)
+        if commented and not line.strip(' '):
+            continue
+        if line == '':
+            break
+        title_page_lines.append(line)
 
     # parse_title_page converts the keys to consistent casing.
     # As of now, the only use of the dictionary is generating the title page,
     # but if an export module displays the keys, this may not
     # look like the author intended.
     title_page = parse_title_page(title_page_lines)
+    remaining = (_preprocess_line(line) for line, _ in source)
 
     if title_page:
         # The first lines were a title page.
         # Parse the rest of the source as screenplay body.
-        return Screenplay(title_page, parse_body(source))
+        return Screenplay(title_page, parse_body(remaining))
     else:
         # The first lines were not a title page.
         # Parse them as part of the screenplay body.
-        return Screenplay(
-            {},
-            parse_body(itertools.chain(title_page_lines, [''], source))
-        )
+        return Screenplay({}, parse_body(itertools.chain(prefix, remaining)))
 
 
 def parse_body(source):
